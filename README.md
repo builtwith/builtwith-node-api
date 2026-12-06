@@ -2,13 +2,17 @@
 
 ## Current API endpoints
 
-Uses Domain v26, Lists v13, Relationships v5, and MCP Registry v2 where supported. Existing unversioned registry methods now use v2; explicit v2 aliases remain available. Registry JSON is an array with per-endpoint tools and discovery `Overview` objects.
+Existing unversioned registry methods now use v2; explicit v2 aliases remain available. Registry JSON is an array with per-endpoint tools and discovery `Overview` objects.
 
 Relationships requests return one page (up to 1000 records). Pass `next_page` as `PAGE` while `more_results` is true, keeping the lookup domain and IP option unchanged. `OFFSET` and `SKIP` are not supported. Bulk Domain retains its separate `/v23/domain/bulk` routes.
 
-## Domain API v26
+## Lists API
 
-Domain lookups now use API v26. Technology records include numeric `confidence` scores from 0 to 1. Full JSON responses include `Meta.company_reg`, an array of company registration records with string `type` and `number` fields; registration numbers preserve leading zeros. The array is empty when unavailable or metadata is excluded. See the [API reference](https://api.builtwith.com/llms.txt).
+Filter technology lists by `ECOMMERCE_CATEGORY`, `PRIMARY_BUSINESS`, `BUSINESS_MODEL`, `TARGET_CUSTOMER`, and `CUSTOMER_SIZE`. For example, `TECH=Shopify&BUSINESS_MODEL=B2B&META=yes` returns matching Shopify sites with metadata. Pass each `NextOffset` back as `OFFSET` until it equals `END`, including after empty pages.
+
+## Domain API
+
+Domain metadata includes ranked `BusinessModel`, `TargetCustomer`, and `CustomerSize` arrays. Each entry has a `Name` and a `Likelihood` score from 0 to 100. Technology records include numeric `confidence` scores from 0 to 1. Full JSON responses include `Meta.company_reg`, an array of company registration records with string `type` and `number` fields; registration numbers preserve leading zeros. The array is empty when unavailable or metadata is excluded. See the [API reference](https://api.builtwith.com/llms.txt).
 
 `builtwith-api` is a utility wrapper for the BuiltWith API suite. Find out what any website is built with! 🚀
 
@@ -106,6 +110,7 @@ const technology = 'Shopify'
 await builtwith.lists(technology, {
   // Brings back meta data with the results, which includes names, titles, social links, addresses, emails, telephone numbers, traffic ranks etc.
   includeMetaData: true,
+  business_model: 'B2B',
   // Require each result to also use these comma-separated technologies, maximum 16.
   otherTechs: 'Google-Analytics,Meta-Pixel',
   // Gets the next page of results - use the exact value from NextOffset in response. If the value of NextOffset is END there are no more results.
@@ -119,6 +124,11 @@ await builtwith.lists(technology, {
     EMPLOYEES: '50|GTE'
   }
 })
+
+// These methods are also available directly on require("builtwith-api") without a key.
+// List valid filter IDs and display names (public JSON or XML)
+await builtwith.ecommerceCategories()
+await builtwith.primaryBusinesses()
 
 // 🔗 Find related domains
 await builtwith.relationships(url)

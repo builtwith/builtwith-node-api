@@ -5,11 +5,19 @@ global.fetch = async (url) => { calls.push(new URL(url)); return { json: async (
 (async () => {
   const client = BuiltWith('test-key');
   await client.domain('example.com');
-  await client.lists('Shopify');
+  await client.lists('Shopify', { business_model: 'B2B,B2C', target_customer: 'Retailers', includeMetaData: true, offset: 'a+/=' });
   const page = await client.relationships('example.com', { page: 2, ip: true });
   await client.mcpRegistry({ search: 'payments' });
   await client.mcpRegistryV2({ category: 'developer-tools' });
-  assert.deepEqual(calls.map(url => url.pathname), ['/v26/api.json', '/lists13/api.json', '/rv5/api.json', '/mcp2/api.json', '/mcp2/api.json']);
+  assert.deepEqual(calls.map(url => url.pathname), ['/v27/api.json', '/lists14/api.json', '/rv5/api.json', '/mcp2/api.json', '/mcp2/api.json']);
+  assert.equal(calls[1].searchParams.get('BUSINESS_MODEL'), 'B2B,B2C');
+  assert.equal(calls[1].searchParams.get('TARGET_CUSTOMER'), 'Retailers');
+  assert.equal(calls[1].searchParams.get('META'), 'yes');
+  assert.equal(calls[1].searchParams.get('OFFSET'), 'a+/=');
+  await BuiltWith.ecommerceCategories();
+  await BuiltWith.primaryBusinesses();
+  assert.equal(calls[5].search, '?ECOMMERCE_CATEGORIES=yes');
+  assert.equal(calls[6].search, '?PRIMARY_BUSINESSES=yes');
   assert.equal(calls[2].searchParams.get('PAGE'), '2');
   assert.equal(calls[2].searchParams.get('IP'), 'yes');
   assert.equal(page.next_page, 2);

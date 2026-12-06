@@ -1,6 +1,15 @@
 const utils = require("./utils");
 const { VALID_RESPONSE_TYPES } = require("./config");
 
+function getListReference(parameter, responseFormat = "json") {
+  if (!["json", "xml"].includes(responseFormat)) {
+    throw new Error("Lists reference lookups support JSON and XML.");
+  }
+  const url = new URL("https://api.builtwith.com/lists14/api." + responseFormat);
+  url.searchParams.set(parameter, "yes");
+  return utils.makeStandardRequest(url.toString(), responseFormat);
+}
+
 function BuiltWith(apiKey, moduleParams = {}) {
   const responseFormat = moduleParams.responseFormat || "json";
 
@@ -43,6 +52,7 @@ function BuiltWith(apiKey, moduleParams = {}) {
     const filterKeys = [
       "SPEND", "REVENUE", "SKU", "FOLLOWERS", "EMPLOYEES", "SITEMAP",
       "PAGERANK", "BWRANK", "TRANCO", "MAJESTIC", "BWS", "ECAT",
+      "ECOMMERCE_CATEGORY", "PRIMARY_BUSINESS", "BUSINESS_MODEL", "TARGET_CUSTOMER", "CUSTOMER_SIZE",
       "AIM", "AIO", "AIR", "AIV",
     ];
     const filters = {};
@@ -95,7 +105,7 @@ function BuiltWith(apiKey, moduleParams = {}) {
       const firstDetectedRange = params && params.firstDetectedRange !== undefined ? params.firstDetectedRange : undefined;
       const lastDetectedRange = params && params.lastDetectedRange !== undefined ? params.lastDetectedRange : undefined;
 
-      const bwURL = constructBuiltWithURL("v26", {
+      const bwURL = constructBuiltWithURL("v27", {
         LOOKUP: url,
         HIDETEXT: hideAll,
         HIDEDL: hideDescriptionAndLinks,
@@ -144,16 +154,28 @@ function BuiltWith(apiKey, moduleParams = {}) {
       const otherTechs = params && params.otherTechs;
       const filters = getListFilterParams(params);
 
-      const bwURL = constructBuiltWithURL("lists13", {
+      const bwURL = new URL(constructBuiltWithURL("lists14"));
+      const listParams = {
         TECH: technology,
         OTHERTECHS: otherTechs,
-        META: includeMetaData,
+        META: includeMetaData === true ? "yes" : includeMetaData,
         OFFSET: offset,
         SINCE: since,
         ...filters,
-      });
+      };
+      for (const [key, value] of Object.entries(listParams)) {
+        if (value != null) bwURL.searchParams.set(key, value);
+      }
 
-      return utils.makeBulletProofRequest(bwURL, responseFormat);
+      return utils.makeBulletProofRequest(bwURL.toString(), responseFormat);
+    },
+
+    ecommerceCategories: async function () {
+      return getListReference("ECOMMERCE_CATEGORIES", responseFormat);
+    },
+
+    primaryBusinesses: async function () {
+      return getListReference("PRIMARY_BUSINESSES", responseFormat);
     },
 
     /**
@@ -500,6 +522,9 @@ const BuiltWithFactory = function (apiKey, moduleParams) {
   }
   return BuiltWith(apiKey, moduleParams);
 };
+
+BuiltWithFactory.ecommerceCategories = (format) => getListReference("ECOMMERCE_CATEGORIES", format);
+BuiltWithFactory.primaryBusinesses = (format) => getListReference("PRIMARY_BUSINESSES", format);
 
 BuiltWithFactory.agentAuthStart = agentAuthStart;
 BuiltWithFactory.agentAuthToken = agentAuthToken;
